@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Icon Generator</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; padding: 20px; text-align: center; }
+        .card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .preview { width: 100px; height: 100px; background: #ddd; margin: 20px auto; border-radius: 20px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .preview img { width: 100%; height: 100%; object-fit: cover; }
+        input[type="text"], input[type="file"] { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; }
+        .btn { background: #007bff; color: white; padding: 12px 24px; border: none; border-radius: 25px; font-weight: bold; cursor: pointer; }
+        .instruction { font-size: 0.9rem; color: #666; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>アイコン作成</h2>
+    
+    <div class="preview" id="previewContainer">
+        <span id="placeholder">画像未選択</span>
+    </div>
+    
+    <p>1. アイコン画像を選択</p>
+    <input type="file" id="imageInput" accept="image/*">
+    
+    <p>2. 遷移先URLを入力</p>
+    <input type="text" id="urlInput" placeholder="https://example.com">
+    
+    <p>3. 名前を入力</p>
+    <input type="text" id="nameInput" placeholder="ショートカット名">
+
+    <button class="btn" onclick="generateShortcut()">ホーム画面に追加用リンク作成</button>
+</div>
+
+<div id="resultArea" style="display:none; margin-top: 20px;" class="card">
+    <p>以下のリンクを長押しして「ホーム画面に追加」するか、ブラウザメニューから追加してください：</p>
+    <a id="downloadLink" href="#" style="font-weight: bold; color: #007bff; font-size: 1.2rem;">作成されたショートカット</a>
+</div>
+
+<script>
+    const imageInput = document.getElementById('imageInput');
+    const previewContainer = document.getElementById('previewContainer');
+
+    // 画像プレビュー表示
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                previewContainer.innerHTML = `<img src="${event.target.result}">`;
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    function generateShortcut() {
+        const url = document.getElementById('urlInput').value;
+        const name = document.getElementById('nameInput').value;
+        
+        if (!url || !name) {
+            alert('URLと名前を入力してください');
+            return;
+        }
+
+        // 本来、Webブラウザの制限で「直接ホーム画面にアイコンを置く」JS命令は存在しません。
+        // 代わりに、そのURLへリダイレクトするだけの専用HTML(DataURL)を生成します。
+        const redirectHtml = `
+            <html>
+            <head>
+                <title>${name}</title>
+                <meta http-equiv="refresh" content="0;url=${url}">
+                <link rel="apple-touch-icon" href="${previewContainer.querySelector('img')?.src || ''}">
+            </head>
+            <body>リダイレクト中...</body>
+            </html>
+        `;
+
+        const blob = new Blob([redirectHtml], {type: 'text/html'});
+        const dataUrl = URL.createObjectURL(blob);
+        
+        const link = document.getElementById('downloadLink');
+        link.href = dataUrl;
+        link.innerText = name + " を開く";
+        document.getElementById('resultArea').style.display = 'block';
+        
+        alert('リンクが作成されました。このアプリをMedianでAPK化した後は、ブラウザ経由で追加操作を行ってください。');
+    }
+</script>
+
+</body>
+</html>
+
